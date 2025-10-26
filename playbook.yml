@@ -1,0 +1,59 @@
+---
+- name: Install and Configure CoreDNS
+  hosts: servers
+  become: true
+  tasks:
+    # کپی کردن فایل باینری coredns_1.13.1_linux_amd64.tgz به ماشین‌ها
+    - name: Copy CoreDNS binary archive
+      copy:
+        src: ./coredns_1.13.1_linux_amd64.tgz
+        dest: /tmp/coredns_1.13.1_linux_amd64.tgz
+        mode: '0644'
+
+    # استخراج فایل coredns_1.13.1_linux_amd64.tgz
+    - name: Extract CoreDNS binary archive
+      unarchive:
+        src: /tmp/coredns_1.13.1_linux_amd64.tgz
+        dest: /usr/local/bin/
+        remote_src: yes
+
+    # کپی کردن فایل Corefile برای پیکربندی CoreDNS
+    - name: Copy Corefile for CoreDNS
+      copy:
+        src: ./corefile
+        dest: /etc/coredns/Corefile
+        mode: '0644'
+
+    # کپی کردن فایل hosts.db برای پیکربندی CoreDNS
+    - name: Copy hosts.db for CoreDNS
+      copy:
+        src: ./hosts.db
+        dest: /etc/coredns/hosts.db
+        mode: '0644'
+
+    # اجرای CoreDNS
+    - name: Start CoreDNS
+      command: /usr/local/bin/coredns
+
+    # اطمینان از اینکه CoreDNS در حال اجراست
+    - name: Ensure CoreDNS is running
+      systemd:
+        name: coredns
+        state: started
+        enabled: yes
+
+    # پیکربندی DNS برای استفاده از CoreDNS به عنوان DNS server
+    - name: Configure DNS settings for all servers
+      copy:
+        content: |
+          nameserver 192.168.1.1  # آدرس IP سرور CoreDNS
+        dest: /etc/resolv.conf
+        mode: '0644'
+
+    # کپی کردن hosts.db به همه سرورها
+    - name: Copy hosts.db to all servers (to /etc/hosts)
+      copy:
+        src: ./hosts.db
+        dest: /etc/hosts
+        mode: '0644'
+
